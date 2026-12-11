@@ -39,6 +39,22 @@
 #   (and Quarkus' resolver) honor. Unit tests don't see it, they use their own user.home.
 #   For the Gradle build the mirror is in front of Central, not in place of it: Gradle asks
 #   Central for what the mirror does not have yet, such as a release from the last hours.
+#
+# macOS jobs:
+#   macOS runners are the scarcest, and jobs wait for them when many PRs are open. The
+#   "macos" input turns the macOS entries of the build-test-native-image, unit-test-jvm and
+#   integration-test-jvm matrices on or off. ci-build.yml sets it from the repository
+#   variable CI_MACOS_GATES (Settings > Secrets and variables > Actions > Variables), a
+#   comma-separated list of the events that run macOS:
+#     (not set)                  macOS runs for every event (the default)
+#     merge_group                only in the merge queue, not for each PR push
+#     pull_request,merge_group   for PRs and the merge queue
+#     none                       never in ci-build
+#   A change of the variable applies to the next run, without a commit:
+#     gh variable set CI_MACOS_GATES --body merge_group
+#     gh variable delete CI_MACOS_GATES
+#   main-build.yml always runs macOS: it publishes the early-access native bundles.
+#   tag-and-release.yml has its own matrix and always builds macOS.
 
 name: step-ci-build
 on:
@@ -64,6 +80,11 @@ on:
         required: false
         type: boolean
         default: false
+      macos:
+        description: 'Run the macOS jobs (see "macOS jobs" in the header of this file)'
+        required: false
+        type: boolean
+        default: true
   workflow_call:
     inputs: *inputs
 
@@ -111,7 +132,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: &os_matrix [ubuntu-latest,windows-latest,macos-latest]
+        # macOS runners are the scarcest, so inputs.macos can leave them out
+        os: &os_matrix ${{ fromJSON(inputs.macos && '["ubuntu-latest","windows-latest","macos-latest"]' || '["ubuntu-latest","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5.1.0

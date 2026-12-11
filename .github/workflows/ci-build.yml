@@ -29,4 +29,8 @@ jobs:
     with:
       debug_enabled: ${{ inputs.debug_enabled || false }}
       debug_detached: ${{ inputs.debug_detached || true }}
+      # See "macOS jobs" in step-ci-build.yml. CI_MACOS_GATES lists the events
+      # (pull_request, merge_group, workflow_dispatch) that run the macOS jobs.
+      # Not set means all of them.
+      macos: ${{ vars.CI_MACOS_GATES == '' || contains(format(',{0},', vars.CI_MACOS_GATES), format(',{0},', github.event_name)) }}
       
